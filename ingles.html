@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inglés I (FN23003)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #fff; color: #1a1a1a; padding: 20px; font-size: 14px; }
+  h1 { font-size: 15px; font-weight: 600; color: #1a1a1a; margin-bottom: 2px; }
+  .sub { font-size: 12px; color: #888; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .input-row { display: flex; flex-direction: column; gap: 4px; }
+  .input-row label { font-size: 12px; color: #555; }
+  .input-row input { border: 1px solid #e0e0e0; border-radius: 6px; padding: 7px 10px; font-size: 14px; width: 100%; outline: none; transition: border 0.15s; }
+  .input-row input:focus { border-color: #7c6ff7; }
+  .input-row input:disabled { background: #f5f5f5; color: #aaa; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .card { background: #f8f8f8; border-radius: 8px; padding: 10px 12px; }
+  .card-label { font-size: 11px; color: #888; margin-bottom: 2px; }
+  .card-value { font-size: 20px; font-weight: 600; color: #1a1a1a; }
+  .card-value.pass { color: #22a65a; }
+  .card-value.fail { color: #e53e3e; }
+  .card-value.warn { color: #d97706; }
+  .divider { border: none; border-top: 1px solid #f0f0f0; margin: 14px 0; }
+  .proj-title { font-size: 12px; font-weight: 600; color: #555; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+  .proj-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid #f5f5f5; }
+  .proj-row:last-child { border-bottom: none; }
+  .proj-label { font-size: 13px; color: #555; }
+  .proj-val { font-size: 13px; font-weight: 600; }
+  .proj-val.ok { color: #22a65a; }
+  .proj-val.warn { color: #d97706; }
+  .proj-val.bad { color: #e53e3e; }
+  .extra-note { font-size: 11px; color: #aaa; margin-top: 14px; padding-top: 10px; border-top: 1px solid #f0f0f0; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #1a1a1a; color: #f0f0f0; }
+    h1 { color: #f0f0f0; }
+    .input-row input { background: #2a2a2a; border-color: #3a3a3a; color: #f0f0f0; }
+    .input-row input:disabled { background: #222; color: #555; }
+    .card { background: #242424; }
+    .card-label { color: #aaa; }
+    .card-value { color: #f0f0f0; }
+    .proj-label { color: #aaa; }
+    .proj-row { border-color: #2a2a2a; }
+    .divider { border-color: #2a2a2a; }
+    .extra-note { border-color: #2a2a2a; color: #666; }
+  }
+</style>
+</head>
+<body>
+<h1>Inglés I (FN23003)</h1>
+<p class="sub">Milagro de Jesús Agudelo Madero &nbsp;·&nbsp; A304</p>
+
+<div id="inputs-container"></div>
+
+<div class="cards">
+  <div class="card"><div class="card-label">Acumulado actual</div><div class="card-value" id="r-acum">—</div></div>
+  <div class="card"><div class="card-label">Nota Final</div><div class="card-value" id="r-final">—</div></div>
+  <div class="card"><div class="card-label">Estado</div><div class="card-value" id="r-estado">—</div></div>
+</div>
+
+<hr class="divider">
+<div class="proj-title">Para pasar con mínimo 3.0</div>
+<div id="proj"></div>
+
+
+<script>
+const CORTES = [{id:"c1", label:"Corte 1", peso:0.3}, {id:"c2", label:"Corte 2", peso:0.3}, {id:"c3", label:"Corte 3", peso:0.4}];
+const TARGET = 3.0;
+
+function buildInputs() {
+  const cont = document.getElementById('inputs-container');
+  let html = '<div class="grid">';
+  CORTES.forEach(c => {
+    html += `<div class="input-row">
+      <label>${c.label} (${(c.peso*100).toFixed(0)}%)</label>
+      <input type="number" id="inp-${c.id}" min="0" max="5" step="0.1" placeholder="—" oninput="calc()">
+    </div>`;
+  });
+  html += '</div>';
+  cont.innerHTML = html;
+}
+
+function getVal(id) {
+  const v = parseFloat(document.getElementById('inp-' + id).value);
+  return isNaN(v) ? null : Math.min(5, Math.max(0, v));
+}
+
+function calc() {
+  const vals = CORTES.map(c => ({ peso: c.peso, val: getVal(c.id) }));
+  const entered = vals.filter(x => x.val !== null);
+  const allDone = entered.length === CORTES.length;
+
+  let acum = 0, pesoAcum = 0;
+  entered.forEach(x => { acum += x.val * x.peso; pesoAcum += x.peso; });
+
+  const rAcum = document.getElementById('r-acum');
+  const rFinal = document.getElementById('r-final');
+  const rEstado = document.getElementById('r-estado');
+
+  if (entered.length === 0) {
+    rAcum.textContent = '—'; rAcum.className = 'card-value';
+    rFinal.textContent = '—'; rFinal.className = 'card-value';
+    rEstado.textContent = '—'; rEstado.className = 'card-value';
+    document.getElementById('proj').innerHTML = '<p style="font-size:13px;color:#aaa">Ingresa tus notas para ver la proyección.</p>';
+    return;
+  }
+
+  const parcial = pesoAcum > 0 ? (acum / pesoAcum).toFixed(2) : '—';
+  rAcum.textContent = parcial;
+  rAcum.className = 'card-value ' + (parseFloat(parcial) >= 3 ? 'pass' : 'fail');
+
+  if (allDone) {
+    const final = acum.toFixed(2);
+    rFinal.textContent = final;
+    rFinal.className = 'card-value ' + (parseFloat(final) >= 3 ? 'pass' : 'fail');
+    rEstado.textContent = parseFloat(final) >= 3 ? 'Aprobado' : 'Reprobado';
+    rEstado.className = 'card-value ' + (parseFloat(final) >= 3 ? 'pass' : 'fail');
+    document.getElementById('proj').innerHTML = parseFloat(final) >= 3
+      ? '<div class="proj-row"><span class="proj-label">Materia aprobada</span><span class="proj-val ok">Nota: ' + final + '</span></div>'
+      : '<div class="proj-row"><span class="proj-label">No alcanzaste el mínimo</span><span class="proj-val bad">Nota: ' + final + '</span></div>';
+    return;
+  }
+
+  rFinal.textContent = '...'; rFinal.className = 'card-value warn';
+  rEstado.textContent = 'En curso'; rEstado.className = 'card-value warn';
+
+  const pending = vals.filter(x => x.val === null);
+  const pendingPeso = pending.reduce((s, x) => s + x.peso, 0);
+
+  let projHtml = '';
+
+  if (pendingPeso > 0) {
+    const needed = (TARGET - acum) / pendingPeso;
+    if (needed <= 0) {
+      projHtml += '<div class="proj-row"><span class="proj-label">Ya tienes el mínimo asegurado</span><span class="proj-val ok">Puedes sacar 0 en lo que falta</span></div>';
+    } else if (needed > 5) {
+      projHtml += '<div class="proj-row"><span class="proj-label">Ya no es posible pasar con 3.0</span><span class="proj-val bad">Necesitarías más de 5.0</span></div>';
+    } else {
+      projHtml += '<div class="proj-row"><span class="proj-label">Nota mínima en cortes pendientes</span><span class="proj-val ' + (needed <= 3.5 ? 'ok' : needed <= 4.5 ? 'warn' : 'bad') + '">' + needed.toFixed(2) + ' en cada corte restante</span></div>';
+
+      const need35 = (TARGET + (3.5 - TARGET) * 0.5 - acum) / pendingPeso;
+      if (needed < 4.5) {
+        const forGood = (3.5 - acum) / pendingPeso;
+        if (forGood > 0 && forGood <= 5) {
+          projHtml += '<div class="proj-row"><span class="proj-label">Para llegar a 3.5</span><span class="proj-val warn">' + forGood.toFixed(2) + ' en cada corte restante</span></div>';
+        }
+        const for4 = (4.0 - acum) / pendingPeso;
+        if (for4 > 0 && for4 <= 5) {
+          projHtml += '<div class="proj-row"><span class="proj-label">Para llegar a 4.0</span><span class="proj-val warn">' + for4.toFixed(2) + ' en cada corte restante</span></div>';
+        }
+      }
+    }
+
+    const maxPossible = acum + pendingPeso * 5;
+    projHtml += '<div class="proj-row"><span class="proj-label">Nota máxima posible</span><span class="proj-val ' + (maxPossible >= 3 ? 'ok' : 'bad') + '">' + maxPossible.toFixed(2) + '</span></div>';
+  }
+
+  document.getElementById('proj').innerHTML = projHtml || '<p style="font-size:13px;color:#aaa">Sin datos suficientes.</p>';
+}
+
+buildInputs();
+</script>
+</body>
+</html>
